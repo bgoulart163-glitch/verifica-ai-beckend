@@ -1,0 +1,38 @@
+# ==========================================================
+# ECOSSISTEMA SUPREMO VERIFICA.AI v26.0 - INFRASTRUCTURE AS CODE
+# ARQUITETO CHEFE DA REDE GLOBAL: BRUNO GOULART
+# DEPLOY EM NUVEM COM CONFIGURAÇÃO COMPILADA DE ALTA ESCALA
+# ==========================================================
+services:
+  - type: web
+    name: verifica-ai-rust-core
+    env: rust
+    buildCommand: cargo build --release
+    startCommand: ./target/release/verifica_ai_core
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verifica-ai-postgres
+          property: connectionString
+
+  - type: web
+    name: verifica-ai-neural-engine
+    env: python
+    buildCommand: pip install fastapi uvicorn httpx numpy pydantic
+    startCommand: uvicorn ai_engine:app --host 0.0.0.0 --port 8081 --workers 4
+    plan: free
+    envVars:
+      - key: HUGGINGFACE_API_KEY
+        sync: false 
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verifica-ai-postgres
+          property: connectionString
+
+databases:
+  - name: verifica-ai-postgres
+    plan: free
+    postgresMajorVersion: 16
